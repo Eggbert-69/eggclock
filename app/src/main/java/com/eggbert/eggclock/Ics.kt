@@ -55,7 +55,7 @@ object Ics {
     } catch (e: Exception) { null }
 
     private fun unescape(s: String) = s.replace("\\n", " ").replace("\\N", " ")
-        .replace("\\,", ",").replace("\;", ";").replace("\\\\", "\\").trim()
+        .replace("\\,", ",").replace("\\;", ";").replace("\\\\", "\\").trim()
 
     fun parse(text: String, now: Long = System.currentTimeMillis()): List<Entry> {
         // Unfold continuation lines
