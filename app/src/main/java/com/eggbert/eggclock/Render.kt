@@ -76,14 +76,15 @@ object Render {
         val title = if (e.start <= now) "Now · until ${time(e.end)}"
         else if (e.allDay) "${dayLabel(e.start)} · all day"
         else "${dayLabel(e.start)} · ${time(e.start)}–${time(e.end)}"
-        val detail = listOf(e.title, e.place).filter { it.isNotBlank() }.joinToString(" · ")
+        val name = if (e.title.trim().equals("work", true) || e.title.trim().equals("shift", true)) "" else e.title
+        val detail = listOf(name, e.place).filter { it.isNotBlank() }.joinToString(" · ")
         return title to detail
     }
 
     private fun movieLine(e: Entry): Pair<String, String> {
         val day = dayLabel(e.start).let { if (it == "Today" || it == "Tomorrow") it else shortDate(e.start) }
-        val title = "$day · ${e.title}"
-        val detail = listOf(time(e.start), e.place, if (e.seats.isNotBlank()) "Seats ${e.seats}" else "")
+        val title = e.title
+        val detail = listOf("$day ${time(e.start)}", e.place, if (e.seats.isNotBlank()) "Seats ${e.seats}" else "")
             .filter { it.isNotBlank() }.joinToString(" · ")
         return title to detail
     }
