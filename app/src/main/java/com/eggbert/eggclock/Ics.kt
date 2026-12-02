@@ -12,7 +12,8 @@ import java.time.format.DateTimeFormatter
 object Ics {
 
     fun normalizeUrl(raw: String): String {
-        val u = raw.trim()
+        // iCloud links sometimes lose the "p##" server prefix when copied; any p## server redirects to the right one
+        val u = raw.trim().replace(Regex("""^((?:webcal|https?)://)(-caldav\.icloud\.com)""", RegexOption.IGNORE_CASE), "$1p01$2")
         return when {
             u.startsWith("webcal://", true) -> "https://" + u.substring(9)
             u.startsWith("http://", true) -> "https://" + u.substring(7)
