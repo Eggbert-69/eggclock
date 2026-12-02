@@ -73,11 +73,12 @@ object Render {
     }
 
     private fun shiftLine(e: Entry, now: Long): Pair<String, String> {
-        val title = if (e.start <= now) "Now · until ${time(e.end)}"
-        else if (e.allDay) "${dayLabel(e.start)} · all day"
-        else "${dayLabel(e.start)} · ${time(e.start)}–${time(e.end)}"
+        val title = if (e.start <= now) "Now" else dayLabel(e.start)
+        val hours = if (e.start <= now) "until ${time(e.end)}"
+        else if (e.allDay) "all day"
+        else "${time(e.start)}–${time(e.end)}"
         val name = if (e.title.trim().equals("work", true) || e.title.trim().equals("shift", true)) "" else e.title
-        val detail = listOf(name, e.place).filter { it.isNotBlank() }.joinToString(" · ")
+        val detail = listOf(hours, name, e.place).filter { it.isNotBlank() }.joinToString(" · ")
         return title to detail
     }
 
@@ -169,7 +170,13 @@ object Render {
         }
 
         val synced = store.workSyncedAt
-        v.setTextViewText(R.id.updated, if (synced > 0) "synced ${time(synced)}  ↻" else "↻")
+        val update = try { Updater.available(c) } catch (_: Throwable) { null }
+        if (update != null) {
+            v.setTextViewText(R.id.updated, "⬆ update ready · tap")
+            v.setOnClickPendingIntent(R.id.updated, settingsIntent(c))
+        } else {
+            v.setTextViewText(R.id.updated, if (synced > 0) "synced ${time(synced)}  ↻" else "↻")
+        }
         return v
     }
 
@@ -183,7 +190,7 @@ object Render {
         val next = listOfNotNull(shift, movie).minByOrNull { it.start }
         val text = when {
             next == null -> ""
-            next === shift -> "Work · " + shiftLine(next, now).first
+            next === shift -> shiftLine(next, now).let { "Work · ${it.first} · ${it.second}" }
             else -> {
                 val day = dayLabel(next.start).let { if (it == "Today" || it == "Tomorrow") it else shortDate(next.start) }
                 "$day ${time(next.start)} · ${next.title}"

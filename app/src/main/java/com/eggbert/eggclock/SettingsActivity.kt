@@ -30,6 +30,10 @@ class SettingsActivity : Activity() {
     private lateinit var linkField: EditText
     private lateinit var calBtn: Button
     private lateinit var locBtn: Button
+    private lateinit var updateBtn: Button
+    private lateinit var updateInfo: TextView
+    private var downloadId = -1L
+    private var dlReceiver: android.content.BroadcastReceiver? = null
     private lateinit var errorBox: TextView
     private lateinit var copyBtn: Button
     private lateinit var clearBtn: Button
@@ -52,7 +56,12 @@ class SettingsActivity : Activity() {
             setPadding(dp(24), dp(48), dp(24), dp(32))
         }
         col.addView(text("Eggclock", 30f, bold = true))
-        col.addView(text("Clock, work shifts and AMC movies for your home screen.", 14f, soft = true).also { it.setPadding(0, dp(4), 0, dp(24)) })
+        col.addView(text("Clock, work shifts and AMC movies for your home screen.", 14f, soft = true).also { it.setPadding(0, dp(4), 0, dp(16)) })
+
+        updateBtn = button("Check for updates") { onUpdateTapped() }
+        col.addView(updateBtn)
+        updateInfo = text("", 12f, soft = true).also { it.setPadding(0, dp(6), 0, dp(16)) }
+        col.addView(updateInfo)
 
         col.addView(text("WORK CALENDAR LINK", 12f, bold = true, soft = true))
         col.addView(text("On your iPhone: Calendar › Calendars › ⓘ next to your work calendar › turn on Public Calendar › Share Link. Paste it here.", 13f, soft = true).also { it.setPadding(0, dp(4), 0, dp(8)) })
@@ -110,6 +119,64 @@ class SettingsActivity : Activity() {
     override fun onResume() {
         super.onResume()
         safe(this) { updateStatus() }
+        showUpdate(Updater.available(this), checking = true)
+        Thread {
+            val r = try { Updater.check(this, minGapMs = 60_000L) } catch (_: Throwable) { null }
+            runOnUiThread { showUpdate(r, checking = false) }
+        }.start()
+    }
+
+    override fun onDestroy() {
+        dlReceiver?.let { runCatching { unregisterReceiver(it) } }
+        super.onDestroy()
+    }
+
+    private fun showUpdate(r: Updater.Release?, checking: Boolean) {
+        val mine = "You're on build ${Updater.installedBuild(this)}"
+        if (r != null) {
+            updateBtn.text = "⬆ Install update (build ${r.build})"
+            updateInfo.text = "$mine. A newer version is ready."
+        } else if (downloadId < 0) {
+            updateBtn.text = "Check for updates"
+            updateInfo.text = if (checking) "$mine · checking…" else "$mine · up to date"
+        }
+    }
+
+    private fun onUpdateTapped() {
+        val r = Updater.available(this)
+        if (r == null) {
+            updateInfo.text = "Checking…"
+            Thread {
+                val res = try { Updater.check(this, minGapMs = 0L) } catch (_: Throwable) { null }
+                runOnUiThread { showUpdate(res, checking = false) }
+            }.start()
+            return
+        }
+        if (!Updater.canInstall(this)) {
+            android.widget.Toast.makeText(this, "Allow Eggclock to install updates, then come back and tap again", android.widget.Toast.LENGTH_LONG).show()
+            startActivity(Updater.installPermissionIntent(this))
+            return
+        }
+        try {
+            downloadId = Updater.download(this, r)
+            updateBtn.text = "Downloading…"
+            updateInfo.text = "The installer will open when it's done."
+            val rcv = object : android.content.BroadcastReceiver() {
+                override fun onReceive(ctx: android.content.Context, i: Intent) {
+                    val id = i.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID, -1)
+                    if (id != downloadId) return
+                    val ok = try { Updater.install(this@SettingsActivity, id) } catch (e: Throwable) { App.record(ctx, e); false }
+                    downloadId = -1
+                    updateBtn.text = if (ok) "⬆ Install update" else "Download failed · tap to retry"
+                }
+            }
+            dlReceiver?.let { runCatching { unregisterReceiver(it) } }
+            dlReceiver = rcv
+            registerReceiver(rcv, android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE), RECEIVER_EXPORTED)
+        } catch (e: Throwable) {
+            App.record(this, e)
+            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(r.apkUrl)))
+        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

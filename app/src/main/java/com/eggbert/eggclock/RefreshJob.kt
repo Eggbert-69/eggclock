@@ -33,6 +33,7 @@ object Refresher {
         if (System.currentTimeMillis() - store.weatherAt > 10 * 60_000L) {
             try { Weather.refresh(c, store) } catch (e: Throwable) { }
         }
+        try { Updater.check(c) } catch (_: Throwable) { }
         Render.updateAll(c)
     }
 }
