@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center_vertical" android:background="@drawable/panel"
+    android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="10dp" android:paddingBottom="10dp">
+    <TextClock android:id="@+id/clock" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:format12Hour="h:mm" android:format24Hour="H:mm" android:includeFontPadding="false"
+        android:fontFamily="monospace" android:textStyle="bold" android:textSize="42sp" android:textColor="@color/text_main"
+        android:shadowColor="@color/shadow" android:shadowDx="0" android:shadowDy="2" android:shadowRadius="8" />
+    <TextView android:id="@+id/next_line" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:fontFamily="monospace" android:textStyle="bold" android:textSize="12.5sp"
+        android:textColor="@color/text_main" android:maxLines="2" android:ellipsize="end" android:shadowColor="@color/shadow" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="6" />
+</LinearLayout>

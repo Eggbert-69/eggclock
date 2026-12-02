@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- white egg -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M54,24 C40,24 31,46 31,60 C31,74 41,84 54,84 C67,84 77,74 77,60 C77,46 68,24 54,24 Z" />
+    <!-- clock hands cut out -->
+    <path android:fillColor="#FF111111"
+        android:pathData="M52,44 L56,44 L56,62 L52,62 Z" />
+    <path android:fillColor="#FF111111"
+        android:pathData="M54,58 L66,64 L64,67.5 L52,61.5 Z" />
+    <path android:fillColor="#FF111111"
+        android:pathData="M54,58 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>
