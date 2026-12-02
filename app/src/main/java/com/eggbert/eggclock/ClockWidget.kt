@@ -9,16 +9,14 @@ import android.os.Bundle
 class ClockWidget : AppWidgetProvider() {
 
     override fun onUpdate(c: Context, mgr: AppWidgetManager, ids: IntArray) {
-        Render.updateAll(c)
-        Jobs.scheduleAll(c)
-        Jobs.refreshNow(c)
+        safe(c) { Render.updateAll(c); Jobs.scheduleAll(c); Jobs.refreshNow(c) }
     }
 
     override fun onAppWidgetOptionsChanged(c: Context, mgr: AppWidgetManager, id: Int, opts: Bundle) {
         Render.updateAll(c)
     }
 
-    override fun onEnabled(c: Context) { Jobs.scheduleAll(c); Jobs.refreshNow(c) }
+    override fun onEnabled(c: Context) { safe(c) { Jobs.scheduleAll(c); Jobs.refreshNow(c) } }
 
     override fun onDisabled(c: Context) { Jobs.cancelAll(c) }
 
@@ -38,7 +36,10 @@ class ClockWidget : AppWidgetProvider() {
 
 class BootReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(c: Context, intent: Intent) {
-        Jobs.scheduleAll(c)
-        Jobs.refreshNow(c)
+        safe(c) { Jobs.scheduleAll(c); Jobs.refreshNow(c) }
     }
+}
+
+inline fun safe(c: Context, block: () -> Unit) {
+    try { block() } catch (e: Throwable) { App.record(c, e) }
 }

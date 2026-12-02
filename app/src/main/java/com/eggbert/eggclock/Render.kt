@@ -21,8 +21,13 @@ object Render {
         val mgr = AppWidgetManager.getInstance(c)
         val ids = mgr.getAppWidgetIds(ComponentName(c, ClockWidget::class.java))
         if (ids.isEmpty()) return
-        val views = build(c)
-        ids.forEach { mgr.updateAppWidget(it, views) }
+        val views = try { build(c) } catch (e: Throwable) {
+            App.record(c, e)
+            try { simple(c) } catch (e2: Throwable) { App.record(c, e2); return }
+        }
+        ids.forEach { id ->
+            try { mgr.updateAppWidget(id, views) } catch (e: Throwable) { App.record(c, e) }
+        }
     }
 
     fun build(c: Context): RemoteViews {
@@ -32,8 +37,14 @@ object Render {
         val movies = Movies.load(c, now)
         return RemoteViews(mapOf(
             SizeF(100f, 50f) to compact(c, work, movies, now),
-            SizeF(230f, 230f) to full(c, store, work, movies, now),
+            SizeF(180f, 140f) to full(c, store, work, movies, now),
         ))
+    }
+
+    /** Bare-bones fallback if something in the full build fails. */
+    private fun simple(c: Context) = RemoteViews(c.packageName, R.layout.widget_compact).also {
+        it.setTextViewText(R.id.next_line, "Something went wrong · open Eggclock")
+        it.setOnClickPendingIntent(R.id.next_line, settingsIntent(c))
     }
 
     // ---------- shared bits ----------

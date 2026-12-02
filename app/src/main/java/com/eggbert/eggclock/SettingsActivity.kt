@@ -30,6 +30,9 @@ class SettingsActivity : Activity() {
     private lateinit var linkField: EditText
     private lateinit var calBtn: Button
     private lateinit var locBtn: Button
+    private lateinit var errorBox: TextView
+    private lateinit var copyBtn: Button
+    private lateinit var clearBtn: Button
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
 
     private val mono = Typeface.MONOSPACE
@@ -62,7 +65,11 @@ class SettingsActivity : Activity() {
         }
         col.addView(linkField, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         col.addView(button("Save link & sync") {
-            store.icsUrl = linkField.text.toString()
+            val raw = linkField.text.toString()
+            val link = Regex("""(webcal|https?)://\S+""", RegexOption.IGNORE_CASE).find(raw)?.value ?: raw.trim()
+            store.icsUrl = link
+            linkField.setText(link)
+            android.widget.Toast.makeText(this, if (link.isBlank()) "Link cleared" else "Link saved", android.widget.Toast.LENGTH_SHORT).show()
             sync()
         })
 
@@ -81,6 +88,17 @@ class SettingsActivity : Activity() {
         col.addView(status)
         col.addView(button("Refresh now") { sync() })
 
+        errorBox = text("", 11f, soft = true).also { it.setPadding(0, dp(20), 0, dp(4)); it.setTextIsSelectable(true) }
+        col.addView(errorBox)
+        copyBtn = button("Copy error for Claude") {
+            val cm = getSystemService(android.content.ClipboardManager::class.java)
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("Eggclock error", store.lastError))
+            android.widget.Toast.makeText(this, "Copied", android.widget.Toast.LENGTH_SHORT).show()
+        }
+        col.addView(copyBtn)
+        clearBtn = button("Clear error") { store.clearError(); updateStatus() }
+        col.addView(clearBtn)
+
         col.addView(text("Tip: long-press your home screen › Widgets › Eggclock. Tap the date or ↻ on the widget to refresh, tap a movie to open it.", 12f, soft = true).also { it.setPadding(0, dp(28), 0, 0) })
 
         setContentView(ScrollView(this).apply {
@@ -91,12 +109,12 @@ class SettingsActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        updateStatus()
+        safe(this) { updateStatus() }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        Jobs.scheduleAll(this)
+        safe(this) { Jobs.scheduleAll(this) }
         sync()
     }
 
@@ -104,9 +122,9 @@ class SettingsActivity : Activity() {
         status.text = "Syncing…"
         Thread {
             Refresher.run(this)
-            runOnUiThread { updateStatus() }
+            runOnUiThread { safe(this) { updateStatus() } }
         }.start()
-        Jobs.scheduleAll(this)
+        safe(this) { Jobs.scheduleAll(this) }
     }
 
     private fun updateStatus() {
@@ -129,6 +147,13 @@ class SettingsActivity : Activity() {
         lines += if (cal) "Movies: ${Movies.load(this).size} upcoming AMC reservations" else "Movies: calendar not allowed"
         lines += if (store.weatherText.isNotBlank()) "Weather: ${store.weatherText}" else "Weather: waiting"
         status.text = lines.joinToString("\n")
+
+        val err = store.lastError
+        val hasErr = err.isNotBlank()
+        errorBox.text = if (hasErr) "LAST ERROR\n" + err.lineSequence().take(8).joinToString("\n") else ""
+        errorBox.visibility = if (hasErr) android.view.View.VISIBLE else android.view.View.GONE
+        copyBtn.visibility = errorBox.visibility
+        clearBtn.visibility = errorBox.visibility
     }
 
     private fun text(s: String, size: Float, bold: Boolean = false, soft: Boolean = false) = TextView(this).apply {

@@ -31,7 +31,7 @@ class Store(context: Context) {
 
     var icsUrl: String
         get() = p.getString("ics_url", "") ?: ""
-        set(v) = p.edit().putString("ics_url", v.trim()).apply()
+        set(v) { p.edit().putString("ics_url", v.trim()).commit() }
 
     var work: List<Entry>
         get() = readList("work")
@@ -60,6 +60,9 @@ class Store(context: Context) {
     var lon: Double
         get() = p.getFloat("lon", -77.4302f).toDouble()
         set(v) = p.edit().putFloat("lon", v.toFloat()).apply()
+
+    val lastError: String get() = p.getString("last_error", "") ?: ""
+    fun clearError() { p.edit().remove("last_error").commit() }
 
     private fun readList(key: String): List<Entry> = try {
         val arr = JSONArray(p.getString(key, "[]"))

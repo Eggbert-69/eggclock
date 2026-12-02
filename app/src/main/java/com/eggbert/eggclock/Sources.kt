@@ -45,7 +45,7 @@ object Movies {
                     out.add(Entry(cleanTitle(title), begin, realEnd, false, theater(loc, title, desc), seats(desc + "\n" + title), cur.getLong(0)))
                 }
             }
-        } catch (e: Exception) { /* calendar unavailable */ }
+        } catch (e: Throwable) { /* calendar unavailable */ }
         return out.distinctBy { it.title + it.start }
     }
 

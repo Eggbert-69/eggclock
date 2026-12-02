@@ -12,7 +12,11 @@ import android.provider.CalendarContract
 object Refresher {
     private val lock = Any()
 
-    fun run(c: Context) = synchronized(lock) {
+    fun run(c: Context) {
+        try { runInner(c) } catch (e: Throwable) { App.record(c, e) }
+    }
+
+    private fun runInner(c: Context) = synchronized(lock) {
         val store = Store(c)
         val url = store.icsUrl
         if (url.isNotBlank()) {
@@ -20,14 +24,14 @@ object Refresher {
                 store.work = Ics.parse(Ics.fetch(url))
                 store.workSyncedAt = System.currentTimeMillis()
                 store.workError = ""
-            } catch (e: Exception) {
-                store.workError = e.message ?: "sync failed"
+            } catch (e: Throwable) {
+                store.workError = e.message ?: e.javaClass.simpleName
             }
         } else {
             store.work = emptyList()
         }
         if (System.currentTimeMillis() - store.weatherAt > 10 * 60_000L) {
-            try { Weather.refresh(c, store) } catch (e: Exception) { }
+            try { Weather.refresh(c, store) } catch (e: Throwable) { }
         }
         Render.updateAll(c)
     }
@@ -80,12 +84,12 @@ class RefreshJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         Thread {
             try {
-                if (Jobs.isCalendarJob(params.jobId)) {
+                try { if (Jobs.isCalendarJob(params.jobId)) {
                     Render.updateAll(this)           // movies are local; no network needed
                     Jobs.scheduleCalendarWatch(this) // content jobs are one-shot; re-arm
                 } else {
                     Refresher.run(this)
-                }
+                } } catch (e: Throwable) { App.record(this, e) }
             } finally {
                 jobFinished(params, false)
             }
