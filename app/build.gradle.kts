@@ -15,19 +15,26 @@ android {
         versionName = "1.5." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
     }
 
+    // Release signing comes from environment variables so no key or password lives in the repo.
+    // CI sets these from GitHub Actions secrets (see .github/workflows/build.yml).
+    // Without them (e.g. a local build), the release APK is built unsigned.
+    val releaseKeystore = System.getenv("SIGNING_KEYSTORE_PATH")
     signingConfigs {
-        create("release") {
-            storeFile = file("eggclock.jks")
-            storePassword = "eggclock"
-            keyAlias = "eggclock"
-            keyPassword = "eggclock"
+        if (!releaseKeystore.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storeType = "pkcs12"
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: "eggclock"
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
